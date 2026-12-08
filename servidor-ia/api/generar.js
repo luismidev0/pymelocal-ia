@@ -40,7 +40,8 @@ function pedidoIdeas(perfil, red, tema) {
     (sobre ? ` sobre este tema: "${sobre}".` : '.') +
     ` Cada una en español, lista para copiar, de máximo 60 palabras, con el tono indicado y una invitación clara a ` +
     `visitar o escribir al negocio. No inventes precios, direcciones, teléfonos ni horarios. ` +
-    `Responde solo con un arreglo JSON de 3 cadenas de texto, sin explicaciones.`
+    `Escribe solo el texto de las 3 publicaciones, sin numerarlas, sin títulos y sin explicaciones, ` +
+    `y sepáralas con una línea que contenga únicamente ###.`
   );
 }
 
@@ -54,16 +55,28 @@ function pedidoRespuesta(perfil, resena, estrellas) {
   );
 }
 
+/** Quita numeración, comillas y viñetas que el modelo pueda agregar a una idea. */
+const limpiar = (t) => String(t).replace(/^[\s\d.\-*)#"'“”\[\],]+/, '').replace(/[\s"'“”\[\],]+$/, '').trim();
+
+/**
+ * Convierte la respuesta del modelo en una lista de ideas. El formato pedido es texto
+ * separado por líneas "###"; si el modelo responde con un arreglo JSON o con párrafos,
+ * también se acepta.
+ */
 function leerIdeas(texto) {
+  const porSeparador = texto.split(/\n?\s*#{3,}\s*\n?/).map(limpiar).filter((t) => t.length > 20);
+  if (porSeparador.length >= 2) return porSeparador.slice(0, 3);
   const inicio = texto.indexOf('[');
   const fin = texto.lastIndexOf(']');
   if (inicio >= 0 && fin > inicio) {
     try {
       const arreglo = JSON.parse(texto.slice(inicio, fin + 1));
-      if (Array.isArray(arreglo)) return arreglo.map((x) => String(x).trim()).filter(Boolean).slice(0, 3);
-    } catch (e) { /* se intenta por párrafos */ }
+      if (Array.isArray(arreglo)) return arreglo.map(limpiar).filter(Boolean).slice(0, 3);
+    } catch (e) { /* se intenta por comillas y por párrafos */ }
+    const entreComillas = [...texto.slice(inicio, fin + 1).matchAll(/"((?:[^"\\]|\\.){20,})"/g)].map((m) => limpiar(m[1].replace(/\\n/g, ' ').replace(/\\"/g, '"')));
+    if (entreComillas.length >= 2) return entreComillas.slice(0, 3);
   }
-  return texto.split(/\n{2,}/).map((t) => t.replace(/^[\s\d.\-*)]+/, '').trim()).filter((t) => t.length > 20).slice(0, 3);
+  return texto.split(/\n{2,}/).map(limpiar).filter((t) => t.length > 20).slice(0, 3);
 }
 
 async function preguntarAlModelo(pedido) {
@@ -101,7 +114,9 @@ module.exports = async (req, res) => {
 
   try {
     if (cuerpo.tipo === 'ideas') {
-      const ideas = leerIdeas(await preguntarAlModelo(pedidoIdeas(perfil, cuerpo.red, cuerpo.tema)));
+      const pedido = pedidoIdeas(perfil, cuerpo.red, cuerpo.tema);
+      let ideas = leerIdeas(await preguntarAlModelo(pedido));
+      if (ideas.length < 3) ideas = leerIdeas(await preguntarAlModelo(pedido)); // un reintento si llegan incompletas
       if (ideas.length === 0) return res.status(502).json({ error: 'La IA no devolvió ideas.' });
       return res.status(200).json({ ideas });
     }
