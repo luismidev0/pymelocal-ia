@@ -17,7 +17,7 @@ import { IaService } from '../core/ia.service';
           <h1>{{ datos.perfil()?.nombre }}</h1>
         </div>
         @if (ia.modo === 'demo') {
-          <div class="pl-demo">Modo de demostración: los textos se arman con plantillas en el dispositivo, sin conexión a la IA.</div>
+          <div class="pl-demo">Modo sin conexión a la IA: los textos se arman con plantillas en el dispositivo.</div>
         }
         <h2 class="pl-h2">¿Qué necesitas hoy?</h2>
         <a class="accion" routerLink="/generar-publicacion">

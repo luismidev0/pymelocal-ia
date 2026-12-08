@@ -40,17 +40,17 @@ jobs:
           ./gradlew assembleDebug --no-daemon
 
       - name: Renombrar el APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk PymeLocal-IA-entrega2.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk PymeLocal-IA-entrega3.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: PymeLocal-IA-apk
-          path: PymeLocal-IA-entrega2.apk
+          path: PymeLocal-IA-entrega3.apk
 
       - name: Publicar el APK como descarga
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: entrega-2
-          name: PymeLocal IA · Entrega 2
-          body: APK de avance de la Entrega 2 (navegación completa y requerimientos funcionales implementados).
-          files: PymeLocal-IA-entrega2.apk
+          tag_name: entrega-3
+          name: PymeLocal IA · Entrega final
+          body: APK de la entrega final, con todos los requerimientos funcionales implementados.
+          files: PymeLocal-IA-entrega3.apk

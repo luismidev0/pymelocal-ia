@@ -11,7 +11,7 @@ Autor: Luis Miguel Álvarez.
 
 - Ionic Framework 8 con Angular 20 (componentes standalone)
 - Capacitor 7: Preferences, Share, Clipboard y Local Notifications
-- Firebase (opcional): Authentication y AI Logic con Gemini
+- Servicio de IA propio (`servidor-ia/`, función serverless en Vercel) que llama a la API del modelo de lenguaje
 
 ## Cómo ejecutarla
 
@@ -32,25 +32,25 @@ cd android && ./gradlew assembleDebug
 El flujo `.github/workflows/apk.yml` hace lo mismo en GitHub Actions y publica el APK
 en la sección Releases del repositorio.
 
-## Modos de funcionamiento
+## Generación de textos con IA
 
-`src/app/firebase.config.ts` decide el modo:
+La aplicación no guarda ninguna clave. Envía los datos del negocio al servicio de la carpeta
+`servidor-ia/`, que arma el pedido y llama a la API del modelo con una clave guardada como
+variable de entorno. La dirección del servicio está en `src/app/ia.config.ts`; si se deja
+vacía, la aplicación usa un generador de plantillas sin conexión.
 
-| `firebaseConfig` | Inicio de sesión | Generación de textos |
-| --- | --- | --- |
-| `null` | Cuentas guardadas en el dispositivo | Generador de demostración (plantillas) |
-| Configuración del proyecto | Firebase Authentication | Firebase AI Logic (Gemini) |
-
-En los dos modos, el perfil del negocio, los borradores y el calendario se guardan en el
+Las cuentas, el perfil del negocio, los borradores y el calendario se guardan en el
 dispositivo y funcionan sin conexión.
 
 ## Estructura
 
 ```
-src/app/
+src/app/                 aplicación Ionic + Angular
   core/     servicios: sesión, datos locales, IA, recordatorios y guardas de ruta
   pages/    las 12 pantallas del flujo de navegación
   app.routes.ts   rutas y navegación
+servidor-ia/             servicio de IA (función serverless)
+android/                 proyecto Android de Capacitor
 ```
 
 ## Requerimientos funcionales por pantalla

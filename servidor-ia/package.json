@@ -1,0 +1,7 @@
+{
+  "name": "pymelocal-ia-servidor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Servicio de IA de PymeLocal IA: guarda la clave del modelo fuera de la aplicación.",
+  "engines": { "node": ">=20" }
+}

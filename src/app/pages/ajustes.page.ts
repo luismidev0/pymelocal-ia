@@ -82,8 +82,8 @@ export class AjustesPage {
   async acercaDe() {
     const a = await this.alerta.create({
       header: 'PymeLocal IA',
-      subHeader: 'Versión 0.2 · Entrega 2',
-      message: `Proyecto del módulo Énfasis en programación móvil, Politécnico Grancolombiano. Acceso: ${this.auth.modo === 'firebase' ? 'Firebase Authentication' : 'cuentas en el dispositivo'}. Textos: ${this.ia.modo === 'ia' ? 'Firebase AI Logic (Gemini)' : 'generador de demostración'}.`,
+      subHeader: 'Versión 1.0',
+      message: `Publicaciones y respuestas a reseñas para negocios locales. Proyecto del módulo Énfasis en programación móvil, Politécnico Grancolombiano. Textos: ${this.ia.modo === 'ia' ? 'generados con inteligencia artificial' : 'generador sin conexión'}. Tus datos se guardan solo en este dispositivo.`,
       buttons: ['Cerrar'],
     });
     await a.present();

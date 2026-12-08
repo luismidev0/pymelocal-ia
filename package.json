@@ -1,6 +1,6 @@
 {
   "name": "pymelocal-ia",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -36,7 +36,6 @@
     "@capacitor/preferences": "^7.0.4",
     "@capacitor/share": "^7.0.4",
     "@ionic/angular": "^8.8.21",
-    "firebase": "^13.4.0",
     "ionicons": "^8.1.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",

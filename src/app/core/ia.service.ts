@@ -1,71 +1,51 @@
 import { Injectable } from '@angular/core';
-import { GenerativeModel, GoogleAIBackend, getAI, getGenerativeModel } from 'firebase/ai';
-import { MODELO_IA } from '../firebase.config';
-import { fbApp } from './firebase';
+import { URL_SERVICIO_IA } from '../ia.config';
 import { PerfilNegocio, Red } from './models';
+
+const ESPERA_MS = 25000;
 
 /**
  * RF6, RF7 y RF8: generación de ideas de publicación y de respuestas a reseñas.
- * Con Firebase configurado usa Firebase AI Logic (Gemini), de modo que la clave
- * de la API no viaja en el código de la app (RNF8). Sin Firebase usa un generador
- * de demostración que arma los textos con plantillas y los datos del negocio.
+ * La aplicación envía los datos del negocio al servicio de IA (carpeta `servidor-ia`),
+ * que es el único que conoce la clave de la API del modelo (RNF8). Si no hay
+ * dirección configurada, usa un generador de demostración sin conexión.
  */
 @Injectable({ providedIn: 'root' })
 export class IaService {
-  readonly modo: 'ia' | 'demo' = fbApp ? 'ia' : 'demo';
-  private modelo?: GenerativeModel;
+  readonly modo: 'ia' | 'demo' = URL_SERVICIO_IA ? 'ia' : 'demo';
 
-  private obtenerModelo(): GenerativeModel {
-    if (!this.modelo) {
-      const ai = getAI(fbApp!, { backend: new GoogleAIBackend() });
-      this.modelo = getGenerativeModel(ai, { model: MODELO_IA });
+  private async pedir<T>(cuerpo: object): Promise<T> {
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), ESPERA_MS);
+    try {
+      const r = await fetch(URL_SERVICIO_IA, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(cuerpo),
+        signal: control.signal,
+      });
+      const datos = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(datos?.error ?? 'El servicio de IA no respondió.');
+      return datos as T;
+    } finally {
+      clearTimeout(reloj);
     }
-    return this.modelo;
-  }
-
-  private contexto(p: PerfilNegocio): string {
-    return `Negocio: ${p.nombre}. Tipo: ${p.tipo}. Ciudad: ${p.ciudad}. Descripción: ${p.descripcion || 'sin descripción'}. ` +
-      `Tono de comunicación: ${p.tono.toLowerCase()}.`;
   }
 
   /** RF6: tres ideas de publicación para la red elegida. */
   async generarIdeas(p: PerfilNegocio, red: Red, tema: string): Promise<string[]> {
     if (this.modo === 'demo') return this.demoIdeas(p, red, tema);
-    const pedido =
-      `Eres redactor de redes sociales para negocios locales pequeños en Colombia. ${this.contexto(p)}\n` +
-      `Escribe 3 publicaciones distintas para ${red}` + (tema.trim() ? ` sobre este tema: "${tema.trim()}".` : '.') +
-      ` Cada una en español, lista para copiar, de máximo 60 palabras, con una invitación clara a visitar o escribir al negocio. ` +
-      `No inventes precios, direcciones ni teléfonos. Responde solo con un arreglo JSON de 3 cadenas de texto.`;
-    const texto = (await this.obtenerModelo().generateContent(pedido)).response.text();
-    const ideas = this.leerArreglo(texto);
-    if (ideas.length === 0) throw new Error('La IA no devolvió ideas. Intenta de nuevo.');
-    return ideas.slice(0, 3);
+    const { ideas } = await this.pedir<{ ideas: string[] }>({ tipo: 'ideas', perfil: p, red, tema });
+    if (!ideas?.length) throw new Error('La IA no devolvió ideas. Intenta de nuevo.');
+    return ideas;
   }
 
   /** RF7: borrador de respuesta a una reseña. */
   async generarRespuesta(p: PerfilNegocio, resena: string, estrellas: number): Promise<string> {
     if (this.modo === 'demo') return this.demoRespuesta(p, resena, estrellas);
-    const pedido =
-      `Eres el dueño de un negocio local pequeño en Colombia y respondes una reseña de un cliente. ${this.contexto(p)}\n` +
-      `Reseña (${estrellas} de 5 estrellas): "${resena.trim()}"\n` +
-      `Escribe una sola respuesta en español, de máximo 70 palabras, con el tono indicado. Agradece, responde a lo que dice ` +
-      `el cliente y, si la reseña es negativa, ofrece disculpas y una forma de resolverlo sin discutir. ` +
-      `No inventes datos. Responde solo con el texto de la respuesta.`;
-    const texto = (await this.obtenerModelo().generateContent(pedido)).response.text().trim();
+    const { texto } = await this.pedir<{ texto: string }>({ tipo: 'respuesta', perfil: p, resena, estrellas });
     if (!texto) throw new Error('La IA no devolvió una respuesta. Intenta de nuevo.');
-    return texto.replace(/^"+|"+$/g, '');
-  }
-
-  private leerArreglo(texto: string): string[] {
-    const inicio = texto.indexOf('[');
-    const fin = texto.lastIndexOf(']');
-    if (inicio >= 0 && fin > inicio) {
-      try {
-        const arr = JSON.parse(texto.slice(inicio, fin + 1));
-        if (Array.isArray(arr)) return arr.map((x) => String(x).trim()).filter(Boolean);
-      } catch { /* se intenta por líneas */ }
-    }
-    return texto.split(/\n{2,}/).map((t) => t.replace(/^[\s\d.\-*)]+/, '').trim()).filter((t) => t.length > 20);
+    return texto;
   }
 
   // ---------- Generador de demostración (sin conexión) ----------

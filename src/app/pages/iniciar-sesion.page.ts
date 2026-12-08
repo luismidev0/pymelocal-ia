@@ -25,7 +25,6 @@ import { DatosService } from '../core/datos.service';
           autocomplete="email" placeholder="nombre@correo.com" [(ngModel)]="correo" name="correo"></ion-input>
         <ion-input class="pl-in" fill="outline" label="Contraseña" labelPlacement="stacked" type="password"
           autocomplete="current-password" placeholder="Tu contraseña" [(ngModel)]="clave" name="clave"></ion-input>
-        <div class="derecha"><ion-button fill="clear" size="small" type="button" (click)="recuperar()">¿Olvidaste tu contraseña?</ion-button></div>
         <ion-button expand="block" type="submit" [disabled]="cargando()">
           @if (cargando()) { <ion-spinner name="crescent"></ion-spinner> } @else { Iniciar sesión }
         </ion-button>
@@ -33,7 +32,7 @@ import { DatosService } from '../core/datos.service';
       </form>
     </ion-content>
   `,
-  styles: [`.derecha { display: flex; justify-content: flex-end; margin-top: -8px; } .centro { text-align: center; } a { color: var(--ion-color-primary); font-weight: 600; text-decoration: none; }`],
+  styles: [`.centro { text-align: center; } a { color: var(--ion-color-primary); font-weight: 600; text-decoration: none; }`],
 })
 export class IniciarSesionPage {
   private auth = inject(AuthService);
@@ -57,9 +56,5 @@ export class IniciarSesionPage {
     } finally {
       this.cargando.set(false);
     }
-  }
-
-  async recuperar() {
-    await avisar(this.toast, await this.auth.recuperarClave(this.correo));
   }
 }
